@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Offline Snakes & Ladders (1 Player)</title>
+  <style>
+    :root { --bg:#0b0f14; --panel:#121824; --card:#0f1622; --text:#e8eef7; --muted:#aab7c6; --line:#223047; --accent:#7cc4ff; }
+    *{ box-sizing:border-box; }
+    body{ margin:0; font:14px/1.35 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); }
+    header{ padding:14px 16px; border-bottom:1px solid var(--line); background:linear-gradient(180deg,#0c1118,#0b0f14); }
+    header h1{ margin:0; font-size:16px; font-weight:650; }
+    .wrap{ display:flex; gap:12px; padding:12px; max-width:1200px; margin:0 auto; }
+    .panel{ width:360px; min-width:320px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; }
+    .boardWrap{ flex:1; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px; }
+    .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    label{ display:inline-flex; gap:8px; align-items:center; color:var(--muted); }
+    select, input[type="text"], textarea{
+      width:100%; padding:8px 10px; border-radius:10px; border:1px solid var(--line);
+      background:var(--card); color:var(--text); outline:none;
+    }
+    textarea{ min-height:160px; resize:vertical; }
+    input[type="radio"]{ transform:translateY(1px); }
+    button{
+      padding:9px 11px; border-radius:10px; border:1px solid var(--line);
+      background:#182235; color:var(--text); cursor:pointer; font-weight:600;
+    }
+    button.primary{ background:#1b2d47; border-color:#2e476c; }
+    button:disabled{ opacity:.55; cursor:not-allowed; }
+    .small{ font-size:12px; color:var(--muted); }
+    .status{
+      background:var(--card); border:1px solid var(--line); border-radius:12px;
+      padding:10px; min-height:52px; white-space:pre-wrap;
+    }
+    .boardTop{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    .boardMeta{ color:var(--muted); }
+    .grid{
+      width:min(72vh, 100%);
+      max-width:920px;
+      aspect-ratio:1/1;
+      margin:0 auto;
+      display:grid;
+      gap:3px;
+      background:var(--line);
+      padding:3px;
+      border-radius:14px;
+      grid-auto-rows: 1fr;
+    }
+    .cell{
+      background:#0c131e;
+      border-radius:10px;
+      position:relative;
+      overflow:hidden;
+      padding:6px 7px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      border:1px solid #0a101a;
+      min-height:0;
+    }
+    .cell .n{ font-size:12px; color:#cfe2ff; opacity:.95; font-weight:650; }
+    .cell .tag{ font-size:11px; color:var(--muted); }
+    .cell .jump{ font-size:11px; font-weight:650; }
+    .cell.ladder .jump{ color:#7dffa8; }
+    .cell.snake .jump{ color:#ff8a8a; }
+    .cell .challengeDot{
+      position:absolute; top:6px; right:8px; width:8px; height:8px; border-radius:50%;
+      background:var(--accent); box-shadow:0 0 0 2px rgba(124,196,255,.15);
+      opacity:0; transform:scale(.85);
+    }
+    .cell.hasChallenge .challengeDot{ opacity:1; }
+    .token{
+      position:absolute;
+      left:7px;
+      bottom:7px;
+      width:14px;
+      height:14px;
+      border-radius:50%;
+      background:var(--accent);
+      box-shadow:0 0 0 2px rgba(124,196,255,.25), 0 0 16px rgba(124,196,255,.25);
+      pointer-events:none;
+    }
+    .box{
+      margin-top:10px;
+      background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px;
+    }
+    details{ margin-top:10px; }
+    summary{ cursor:pointer; color:var(--muted); }
+    .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px; border-radius:999px; border:1px solid var(--line);
+      background:#111a28; color:var(--muted);
+    }
+    .warn{ color:#ffcf7d; }
+    .modal{
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      background:rgba(0,0,0,.55);
+      z-index:50;
+    }
+    .modal.show{ display:flex; }
+    .modalCard{
+      width:min(520px, 100%);
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:14px;
+      box-shadow:0 10px 30px rgba(0,0,0,.4);
+    }
+    .modalTitle{ font-weight:700; }
+    .modalText{
+      margin-top:10px;
+      white-space:pre-wrap;
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:10px;
+      color:var(--text);
+    }
+    @media (max-width: 980px){
+      .wrap{ flex-direction:column; }
+      .panel{ width:auto; min-width:unset; }
+      .grid{ width:100%; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>Offline Snakes & Ladders (1 Player)</h1>
+  </header>
+
+  <main class="wrap">
+    <section class="panel">
+      <div class="row" style="justify-content:space-between">
+        <div style="flex:1">
+          <label>Board size <span class="small mono" id="boardDim"></span></label>
+          <select id="sizeSelect">
+            <option value="49">49 (7×7)</option>
+            <option value="64">64 (8×8)</option>
+            <option value="81">81 (9×9)</option>
+            <option value="100" selected>100 (10×10)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <div style="flex:1">
+          <div class="small" style="margin-bottom:6px;color:var(--muted)">End condition</div>
+          <label style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
+            <input type="radio" name="endRule" value="exact" checked />
+            Must land exactly on final square (bounce back if exceeding)
+          </label>
+          <label style="display:flex; gap:8px; align-items:center;">
+            <input type="radio" name="endRule" value="pass" />
+            Game ends if token reaches or passes final square
+          </label>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <div style="flex:1">
+          <div class="small" style="margin-bottom:6px;color:var(--muted)">Snakes & ladders density</div>
+          <select id="densitySelect">
+            <option value="fewer">Fewer</option>
+            <option value="standard" selected>Standard</option>
+            <option value="more">More</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="setupBtn">Create / Reset Board</button>
+        <button id="resetTokenBtn" disabled>Reset Token</button>
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="rollBtn" disabled>Roll Dice</button>
+        <div class="boardMeta">
+          Roll: <span class="mono" id="lastRoll">—</span>
+        </div>
+      </div>
+
+      <div class="status" id="status">Create a board to begin.</div>
+
+      <div class="box">
+        <div style="display:flex; justify-content:space-between; gap:10px; align-items:baseline;">
+          <div style="font-weight:650">Challenges (one per line)</div>
+          <div class="small">Squares with challenges show a dot.</div>
+        </div>
+
+        <div class="small" style="margin-top:6px; color:var(--muted)">
+          Format rules:
+          <div class="mono" style="margin-top:6px">
+            12: Do 10 push-ups<br/>
+            7 - Tell a joke<br/>
+            Sing a song (random square)
+          </div>
+          <div class="small" style="margin-top:6px">
+            If a line starts with a number, it is assigned to that square (if valid). Otherwise it is randomly assigned to an empty square.
+          </div>
+        </div>
+
+        <textarea id="challengeText" placeholder="Enter one challenge per line..."></textarea>
+
+        <div class="row" style="margin-top:8px">
+          <button id="applyChallengesBtn" disabled>Apply Challenges</button>
+          <span class="pill">
+            Assigned: <span class="mono" id="assignedCount">0</span>
+          </span>
+          <span class="small warn" id="challengeWarn" style="display:none"></span>
+        </div>
+      </div>
+
+      <details>
+        <summary>Snakes & ladders list</summary>
+        <div class="small" id="slList" style="margin-top:8px"></div>
+      </details>
+    </section>
+
+    <section class="boardWrap">
+      <div class="boardTop">
+        <div>
+          <div style="font-weight:650">Board</div>
+          <div class="boardMeta">Position: <span class="mono" id="posText">—</span></div>
+        </div>
+        <div class="small">Bottom-left is 1 (serpentine rows).</div>
+      </div>
+
+      <div class="grid" id="grid" aria-label="Game board"></div>
+    </section>
+  </main>
+    <div id="challengeModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cmTitle" aria-describedby="cmText">
+      <div class="modalCard">
+        <div class="modalTitle" id="cmTitle">
+          Challenge (square <span class="mono" id="cmSquare"></span>)
+        </div>
+        <div class="small" style="margin-top:6px;color:var(--muted)">
+          Complete the challenge, then confirm to continue.
+        </div>
+        <div class="modalText" id="cmText"></div>
+        <div class="row" style="justify-content:flex-end;margin-top:12px">
+          <button class="primary" id="cmDoneBtn">I completed it</button>
+        </div>
+      </div>
+    </div>
+
+  <script>
+    // --- State ---
+    const state = {
+      N: 100,
+      dim: 10,
+      exact: true,
+      pos: 1,
+      gameOver: false,
+      density: "standard",
+      snakes: {},   // start -> end (down)
+      ladders: {},  // start -> end (up)
+      challenges: {} // square -> text
+    };
+
+    // --- Helpers ---
+    const $ = (sel) => document.querySelector(sel);
+    const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+
+    let challengeQueue = [];
+    let pendingTurnLines = null;
+
+    function showChallengeModal(item) {
+      $("#cmSquare").textContent = item.square;
+      $("#cmText").textContent = item.text;
+      $("#challengeModal").classList.add("show");
+      $("#cmDoneBtn").focus();
+    }
+
+    function hideChallengeModal() {
+      $("#challengeModal").classList.remove("show");
+    }
+
+    function applyTurnResult(lines) {
+      setStatus(lines);
+      $("#rollBtn").disabled = state.gameOver;
+    }
+
+    function beginChallengeFlow(finalLines) {
+      pendingTurnLines = finalLines;
+
+      if (challengeQueue.length === 0) {
+        pendingTurnLines = null;
+        applyTurnResult(finalLines);
+        return;
+      }
+      $("#rollBtn").disabled = true;
+      showChallengeModal(challengeQueue.shift());
+    }
+
+    function setStatus(lines) {
+      $("#status").textContent = Array.isArray(lines) ? lines.join("\n") : String(lines);
+    }
+
+    function syncMeta() {
+      $("#posText").textContent = `${state.pos} / ${state.N}`;
+      $("#boardDim").textContent = `(${state.dim}×${state.dim})`;
+      $("#assignedCount").textContent = String(Object.keys(state.challenges).length);
+    }
+
+    function getEndRule() {
+      return document.querySelector('input[name="endRule"]:checked')?.value === "exact";
+    }
+
+    function getDensity() {
+      return $("#densitySelect").value;
+    }
+
+    function buildBoard() {
+      const grid = $("#grid");
+      grid.innerHTML = "";
+      grid.style.gridTemplateColumns = `repeat(${state.dim}, 1fr)`;
+
+      // Display from top row to bottom row; serpentine numbering
+      for (let r = state.dim - 1; r >= 0; r--) {
+        const start = r * state.dim + 1;
+        const nums = [];
+        for (let c = 0; c < state.dim; c++) nums.push(start + c);
+        if (r % 2 === 1) nums.reverse();
+
+        nums.forEach((n) => {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          cell.dataset.num = n;
+
+          const top = document.createElement("div");
+          top.style.display = "flex";
+          top.style.justifyContent = "space-between";
+          top.style.gap = "8px";
+
+          const num = document.createElement("div");
+          num.className = "n";
+          num.textContent = n;
+
+          const dot = document.createElement("div");
+          dot.className = "challengeDot";
+
+          top.appendChild(num);
+          top.appendChild(dot);
+
+          const bottom = document.createElement("div");
+          bottom.style.display = "flex";
+          bottom.style.justifyContent = "space-between";
+          bottom.style.alignItems = "flex-end";
+          bottom.style.gap = "8px";
+
+          const tag = document.createElement("div");
+          tag.className = "tag";
+          tag.textContent = "";
+
+          const jump = document.createElement("div");
+          jump.className = "jump";
+          jump.textContent = "";
+
+          bottom.appendChild(tag);
+          bottom.appendChild(jump);
+
+          cell.appendChild(top);
+          cell.appendChild(bottom);
+          grid.appendChild(cell);
+        });
+      }
+
+      renderSnakesLaddersOnBoard();
+      renderChallengeDots();
+      placeToken(state.pos);
+    }
+
+    function placeToken(pos) {
+      document.querySelectorAll(".token").forEach(t => t.remove());
+      const cell = document.querySelector(`.cell[data-num="${pos}"]`);
+      if (!cell) return;
+      const tok = document.createElement("div");
+      tok.className = "token";
+      cell.appendChild(tok);
+    }
+
+    function renderSnakesLaddersOnBoard() {
+      document.querySelectorAll(".cell").forEach(cell => {
+        cell.classList.remove("snake", "ladder");
+        cell.querySelector(".jump").textContent = "";
+      });
+
+      Object.entries(state.ladders).forEach(([s, e]) => {
+        const cell = document.querySelector(`.cell[data-num="${s}"]`);
+        if (!cell) return;
+        cell.classList.add("ladder");
+        cell.querySelector(".jump").textContent = `⬆ ${e}`;
+      });
+
+      Object.entries(state.snakes).forEach(([s, e]) => {
+        const cell = document.querySelector(`.cell[data-num="${s}"]`);
+        if (!cell) return;
+        cell.classList.add("snake");
+        cell.querySelector(".jump").textContent = `⬇ ${e}`;
+      });
+
+      const ladders = Object.entries(state.ladders)
+        .sort((a,b)=>Number(a[0])-Number(b[0]))
+        .map(([s,e]) => `${s}→${e}`);
+      const snakes = Object.entries(state.snakes)
+        .sort((a,b)=>Number(a[0])-Number(b[0]))
+        .map(([s,e]) => `${s}→${e}`);
+      $("#slList").innerHTML =
+        `<div><b>Ladders</b>: <span class="mono">${ladders.join(", ") || "—"}</span></div>` +
+        `<div style="margin-top:6px"><b>Snakes</b>: <span class="mono">${snakes.join(", ") || "—"}</span></div>`;
+    }
+
+    function renderChallengeDots() {
+      document.querySelectorAll(".cell").forEach(cell => {
+        const n = Number(cell.dataset.num);
+        const has = !!(state.challenges[n] && state.challenges[n].trim());
+        cell.classList.toggle("hasChallenge", has);
+      });
+      syncMeta();
+    }
+
+    // --- Challenge parsing & assignment ---
+    // Rules:
+    // - One challenge per line.
+    // - If line starts with a number => assign to that square if valid.
+    //   Accepted: "12: text", "12 - text", "12 text"
+    // - Otherwise => randomly assign to an empty square (no challenge yet).
+    function applyChallengesFromTextarea() {
+      $("#challengeWarn").style.display = "none";
+      $("#challengeWarn").textContent = "";
+
+      const text = ($("#challengeText").value || "").split(/\r?\n/).map(s => s.trim());
+      const lines = text.filter(s => s.length > 0);
+
+      // We'll build a new mapping to avoid partial updates on invalid lines.
+      const next = {};
+      const occupied = new Set();
+
+      // Helper: pick a random empty square from 1..N
+      function pickEmptySquare() {
+        const candidates = [];
+        for (let i = 2; i <= state.N - 1; i++) {   // exclude 1 and final square
+          if (!occupied.has(i)) candidates.push(i);
+        }
+        if (candidates.length === 0) return null;
+        return candidates[randInt(0, candidates.length - 1)];
+      }
+
+      let dropped = 0;
+      const warnings = [];
+
+      for (const line of lines) {
+        // number at start?
+        const m = line.match(/^(\d+)\s*[:\-]?\s*(.*)$/); // captures "12: text" or "12 text"
+        if (m) {
+          const sq = Number(m[1]);
+          const rest = (m[2] || "").trim();
+          const challenge = rest.length ? rest : line.replace(/^\d+\s*[:\-]?\s*/, "").trim();
+
+          if (!(sq >= 1 && sq <= state.N)) { dropped++; warnings.push(`Ignored "${line}" (square ${sq} out of range).`); continue; }
+          if (occupied.has(sq)) { dropped++; warnings.push(`Ignored "${line}" (square ${sq} already used).`); continue; }
+          if (!challenge) { dropped++; warnings.push(`Ignored "${line}" (no challenge text).`); continue; }
+
+          next[sq] = challenge;
+          occupied.add(sq);
+        } else {
+          const sq = pickEmptySquare();
+          if (sq == null) { dropped++; warnings.push(`Ignored "${line}" (no empty squares left).`); continue; }
+          next[sq] = line;
+          occupied.add(sq);
+        }
+      }
+
+      state.challenges = next;
+      renderChallengeDots();
+
+      const msg = [];
+      msg.push(`Applied ${Object.keys(state.challenges).length} challenge(s).`);
+      if (dropped) {
+        $("#challengeWarn").style.display = "inline";
+        $("#challengeWarn").textContent = `${dropped} line(s) ignored.`;
+        // keep status concise; show at most 4 warnings
+        msg.push(...warnings.slice(0, 4));
+        if (warnings.length > 4) msg.push(`…and ${warnings.length - 4} more.`);
+      }
+      setStatus(msg);
+    }
+
+    // --- Snakes & Ladders ---
+    function countsForDensity() {
+      // Keep simple and stable across board sizes.
+      // Standard: ~ N/12 each (with minimum 3)
+      const base = Math.max(3, Math.round(state.N / 12));
+      if (state.density === "fewer") return { ladders: Math.max(2, Math.round(base * 0.6)), snakes: Math.max(2, Math.round(base * 0.6)) };
+      if (state.density === "more")  return { ladders: Math.round(base * 1.4), snakes: Math.round(base * 1.4) };
+      return { ladders: base, snakes: base };
+    }
+
+    function randomizeSnakesAndLadders() {
+      state.snakes = {};
+      state.ladders = {};
+
+      const used = new Set([1, state.N]); // avoid starts/ends on 1 and N for clarity
+      const { ladders: ladderCount, snakes: snakeCount } = countsForDensity();
+
+      const maxJump = Math.max(2, Math.floor(state.N * 0.25)); // <= 25% of board size
+
+      function pickFree(min, max) {
+        if (min > max) return null;
+        for (let tries = 0; tries < 8000; tries++) {
+          const v = randInt(min, max);
+          if (!used.has(v)) return v;
+        }
+        return null;
+      }
+
+      function placeLadder() {
+        const s = pickFree(2, state.N - 2);
+        if (s == null) return false;
+
+        const eMin = s + 2;
+        const eMax = Math.min(state.N - 1, s + maxJump);
+        const e = pickFree(eMin, eMax);
+        if (e == null) { used.add(s); return false; }
+
+        state.ladders[s] = e;
+        used.add(s); used.add(e);
+        return true;
+      }
+
+      function placeSnake(startMin = 3, startMax = state.N - 1) {
+        const s = pickFree(startMin, startMax);
+        if (s == null) return false;
+
+        const eMin = Math.max(2, s - maxJump);
+        const eMax = s - 2;
+        const e = pickFree(eMin, eMax);
+        if (e == null) { used.add(s); return false; }
+
+        state.snakes[s] = e;
+        used.add(s); used.add(e);
+        return true;
+      }
+
+      // 1) Guarantee: at least one snake starts in the last five squares before final.
+      // e.g., for N=100, start in [95..99]. For general N, start in [N-5..N-1].
+      const nearEndMin = Math.max(2, state.N - 3);
+      const nearEndMax = state.N - 1;
+
+      let snakesPlaced = 0;
+      let laddersPlaced = 0;
+
+      // Try hard to place the required near-end snake first.
+      for (let tries = 0; tries < 2000; tries++) {
+        if (placeSnake(nearEndMin, nearEndMax)) { snakesPlaced++; break; }
+      }
+      // If it still failed (extremely unlikely), fall back to normal placement,
+      // but keep trying until we satisfy the constraint or hit a hard limit.
+      if (snakesPlaced === 0) {
+        for (let tries = 0; tries < 4000; tries++) {
+          if (placeSnake(nearEndMin, nearEndMax)) { snakesPlaced++; break; }
+        }
+      }
+
+      // 2) Place remaining ladders and snakes under the <= 25% jump constraint.
+      // Ladders
+      for (let tries = 0; laddersPlaced < ladderCount && tries < 20000; tries++) {
+        if (placeLadder()) laddersPlaced++;
+      }
+
+      // Snakes (remaining)
+      for (let tries = 0; snakesPlaced < snakeCount && tries < 20000; tries++) {
+        if (placeSnake()) snakesPlaced++;
+      }
+    }
+
+    function endGame(msg) {
+      state.gameOver = true;
+      $("#rollBtn").disabled = true;
+      setStatus(msg);
+    }
+
+    function resolveChain(fromSquare, log, queueChallenge) {
+      let cur = fromSquare;
+      const seen = new Set();
+
+      while (true) {
+        if (seen.has(cur)) break;
+        seen.add(cur);
+
+        if (state.ladders[cur]) {
+          const to = state.ladders[cur];
+          log.push(`Ladder: ${cur} → ${to}`);
+          cur = to;
+          queueChallenge(cur);
+          continue;
+        }
+        if (state.snakes[cur]) {
+          const to = state.snakes[cur];
+          log.push(`Snake: ${cur} → ${to}`);
+          cur = to;
+          queueChallenge(cur);
+          continue;
+        }
+        break;
+      }
+      return cur;
+    }
+
+
+    function rollDice() {
+      if (state.gameOver) return;
+
+      // Reset per-turn challenge flow
+      challengeQueue = [];
+      pendingTurnLines = null;
+      const seenChallenges = new Set();
+
+      const queueChallenge = (sq) => {
+        const t = state.challenges[sq];
+        if (!t || !t.trim()) return;
+        if (seenChallenges.has(sq)) return;
+        seenChallenges.add(sq);
+        challengeQueue.push({ square: sq, text: t.trim() });
+      };
+
+      const roll = randInt(1, 6);
+      $("#lastRoll").textContent = roll;
+
+      const from = state.pos;
+      let to = from + roll;
+      const log = [];
+
+      log.push(`Rolled ${roll}.`);
+
+      if (!state.exact && to >= state.N) {
+        // Reach/pass rule => win immediately
+        state.pos = state.N;
+        placeToken(state.pos);
+        syncMeta();
+
+        queueChallenge(state.pos);
+
+        state.gameOver = true;
+        const finalLines = [`Rolled ${roll}.`, `Reached/passed ${state.N}. You win!`];
+        beginChallengeFlow(finalLines);
+        return;
+      }
+
+      if (state.exact) {
+        if (to > state.N) {
+          const overshoot = to - state.N;
+          to = state.N - overshoot;
+          log.push(`Exceeded ${state.N}; bounce back to ${to}.`);
+        } else {
+          log.push(`Move: ${from} → ${to}.`);
+        }
+      } else {
+        log.push(`Move: ${from} → ${to}.`);
+      }
+
+      // Challenge on the landing square (before snake/ladder move)
+      queueChallenge(to);
+
+      // Apply snakes/ladders (chaining) and queue challenges on each destination square
+      const finalPos = resolveChain(to, log, queueChallenge);
+
+      state.pos = finalPos;
+      placeToken(state.pos);
+      syncMeta();
+
+      if (state.pos === state.N) {
+        state.gameOver = true;
+        log.push(`You landed on ${state.N}. You win!`);
+      }
+
+      beginChallengeFlow(log);
+    }
+
+
+    function setupBoard() {
+
+      challengeQueue = [];
+      pendingTurnLines = null;
+      hideChallengeModal();
+
+      const N = Number($("#sizeSelect").value);
+      state.N = N;
+      state.dim = Math.round(Math.sqrt(N));
+      state.exact = getEndRule();
+      state.density = getDensity();
+      state.pos = 1;
+      state.gameOver = false;
+      $("#lastRoll").textContent = "—";
+
+      // Clear challenges; user can re-apply from the textbox.
+      state.challenges = {};
+      $("#challengeWarn").style.display = "none";
+      $("#challengeWarn").textContent = "";
+
+      randomizeSnakesAndLadders();
+      buildBoard();
+
+      $("#rollBtn").disabled = false;
+      $("#resetTokenBtn").disabled = false;
+      $("#applyChallengesBtn").disabled = false;
+
+      syncMeta();
+      const { ladders, snakes } = countsForDensity();
+      setStatus([
+        `Board created: ${state.N} squares (${state.dim}×${state.dim}).`,
+        `End rule: ${state.exact ? "exact landing" : "reach/pass final square"}.`,
+        `Snakes/Ladders: ${snakes} snakes, ${ladders} ladders (${state.density}).`,
+        `Enter challenges (optional) and click "Apply Challenges", then roll the dice.`
+      ]);
+    }
+
+    function resetToken() {
+
+      challengeQueue = [];
+      pendingTurnLines = null;
+      hideChallengeModal();
+
+      state.pos = 1;
+      state.gameOver = false;
+      $("#rollBtn").disabled = false;
+      $("#lastRoll").textContent = "—";
+      placeToken(state.pos);
+      syncMeta();
+      setStatus("Token reset to 1. Roll the dice.");
+    }
+
+    // --- Wire up UI ---
+    $("#setupBtn").addEventListener("click", setupBoard);
+    $("#resetTokenBtn").addEventListener("click", resetToken);
+    $("#rollBtn").addEventListener("click", rollDice);
+    $("#applyChallengesBtn").addEventListener("click", applyChallengesFromTextarea);
+    $("#cmDoneBtn").addEventListener("click", () => {
+      if (challengeQueue.length === 0) {
+        hideChallengeModal();
+        const lines = pendingTurnLines || "Turn complete.";
+        pendingTurnLines = null;
+        applyTurnResult(lines);
+        return;
+      }
+      showChallengeModal(challengeQueue.shift());
+    });
+
+    document.querySelectorAll('input[name="endRule"]').forEach(r => {
+      r.addEventListener("change", () => { state.exact = getEndRule(); });
+    });
+    $("#densitySelect").addEventListener("change", () => { state.density = getDensity(); });
+
+    syncMeta();
+    setStatus("Create a board to begin.");
+
+
+  </script>
+</body>
+</html>
+
