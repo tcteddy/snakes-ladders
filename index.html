@@ -1,131 +1,328 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Offline Snakes & Ladders (1 Player)</title>
   <style>
-    :root { --bg:#0b0f14; --panel:#121824; --card:#0f1622; --text:#e8eef7; --muted:#aab7c6; --line:#223047; --accent:#7cc4ff; }
-    *{ box-sizing:border-box; }
-    body{ margin:0; font:14px/1.35 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); }
-    header{ padding:14px 16px; border-bottom:1px solid var(--line); background:linear-gradient(180deg,#0c1118,#0b0f14); }
-    header h1{ margin:0; font-size:16px; font-weight:650; }
-    .wrap{ display:flex; gap:12px; padding:12px; max-width:1200px; margin:0 auto; }
-    .panel{ width:360px; min-width:320px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; }
-    .boardWrap{ flex:1; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px; }
-    .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-    label{ display:inline-flex; gap:8px; align-items:center; color:var(--muted); }
-    select, input[type="text"], textarea{
-      width:100%; padding:8px 10px; border-radius:10px; border:1px solid var(--line);
-      background:var(--card); color:var(--text); outline:none;
+    :root {
+      --bg: #0b0f14;
+      --panel: #121824;
+      --card: #0f1622;
+      --text: #e8eef7;
+      --muted: #aab7c6;
+      --line: #223047;
+      --accent: #7cc4ff;
     }
-    textarea{ min-height:160px; resize:vertical; }
-    input[type="radio"]{ transform:translateY(1px); }
-    button{
-      padding:9px 11px; border-radius:10px; border:1px solid var(--line);
-      background:#182235; color:var(--text); cursor:pointer; font-weight:600;
+
+    * {
+      box-sizing: border-box;
     }
-    button.primary{ background:#1b2d47; border-color:#2e476c; }
-    button:disabled{ opacity:.55; cursor:not-allowed; }
-    .small{ font-size:12px; color:var(--muted); }
-    .status{
-      background:var(--card); border:1px solid var(--line); border-radius:12px;
-      padding:10px; min-height:52px; white-space:pre-wrap;
+
+    body {
+      margin: 0;
+      font: 14px/1.35 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
     }
-    .boardTop{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
-    .boardMeta{ color:var(--muted); }
-    .grid{
-      width:min(72vh, 100%);
-      max-width:920px;
-      aspect-ratio:1/1;
-      margin:0 auto;
-      display:grid;
-      gap:3px;
-      background:var(--line);
-      padding:3px;
-      border-radius:14px;
+
+    header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #0c1118, #0b0f14);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 650;
+    }
+
+    .wrap {
+      display: flex;
+      gap: 12px;
+      padding: 12px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .panel {
+      width: 360px;
+      min-width: 320px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .boardWrap {
+      flex: 1;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    label {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      color: var(--muted);
+    }
+
+    select,
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      outline: none;
+    }
+
+    textarea {
+      min-height: 160px;
+      resize: vertical;
+    }
+
+    input[type="radio"] {
+      transform: translateY(1px);
+    }
+
+    button {
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #182235;
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button.primary {
+      background: #1b2d47;
+      border-color: #2e476c;
+    }
+
+    #rollBtn {
+      background: #1f4272;
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(124, 196, 255, 0.2);
+      font-size: 15px;
+      padding: 10px 18px;
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .small {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 52px;
+      white-space: pre-wrap;
+    }
+
+    .boardTop {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .boardMeta {
+      color: var(--muted);
+    }
+
+    .grid {
+      width: min(72vh, 100%);
+      max-width: 920px;
+      aspect-ratio: 1/1;
+      margin: 0 auto;
+      display: grid;
+      gap: 3px;
+      background: var(--line);
+      padding: 3px;
+      border-radius: 14px;
       grid-auto-rows: 1fr;
     }
-    .cell{
-      background:#0c131e;
-      border-radius:10px;
-      position:relative;
-      overflow:hidden;
-      padding:6px 7px;
-      display:flex;
-      flex-direction:column;
-      justify-content:space-between;
-      border:1px solid #0a101a;
-      min-height:0;
+
+    .cell {
+      background: #0c131e;
+      border-radius: 10px;
+      position: relative;
+      overflow: hidden;
+      padding: 6px 7px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid #0a101a;
+      min-height: 0;
     }
-    .cell .n{ font-size:12px; color:#cfe2ff; opacity:.95; font-weight:650; }
-    .cell .tag{ font-size:11px; color:var(--muted); }
-    .cell .jump{ font-size:11px; font-weight:650; }
-    .cell.ladder .jump{ color:#7dffa8; }
-    .cell.snake .jump{ color:#ff8a8a; }
-    .cell .challengeDot{
-      position:absolute; top:6px; right:8px; width:8px; height:8px; border-radius:50%;
-      background:var(--accent); box-shadow:0 0 0 2px rgba(124,196,255,.15);
-      opacity:0; transform:scale(.85);
+
+    .cell .n {
+      font-size: 12px;
+      color: #cfe2ff;
+      opacity: .95;
+      font-weight: 650;
     }
-    .cell.hasChallenge .challengeDot{ opacity:1; }
-    .token{
-      position:absolute;
-      left:7px;
-      bottom:7px;
-      width:14px;
-      height:14px;
-      border-radius:50%;
-      background:var(--accent);
-      box-shadow:0 0 0 2px rgba(124,196,255,.25), 0 0 16px rgba(124,196,255,.25);
-      pointer-events:none;
+
+    .cell .tag {
+      font-size: 11px;
+      color: var(--muted);
     }
-    .box{
-      margin-top:10px;
-      background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px;
+
+    .cell .jump {
+      font-size: 11px;
+      font-weight: 650;
     }
-    details{ margin-top:10px; }
-    summary{ cursor:pointer; color:var(--muted); }
-    .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    .pill{
-      display:inline-flex; align-items:center; gap:8px;
-      padding:6px 10px; border-radius:999px; border:1px solid var(--line);
-      background:#111a28; color:var(--muted);
+
+    .cell.ladder .jump {
+      color: #7dffa8;
     }
-    .warn{ color:#ffcf7d; }
-    .modal{
-      position:fixed;
-      inset:0;
-      display:none;
-      align-items:center;
-      justify-content:center;
-      padding:16px;
-      background:rgba(0,0,0,.55);
-      z-index:50;
+
+    .cell.snake .jump {
+      color: #ff8a8a;
     }
-    .modal.show{ display:flex; }
-    .modalCard{
-      width:min(520px, 100%);
-      background:var(--panel);
-      border:1px solid var(--line);
-      border-radius:14px;
-      padding:14px;
-      box-shadow:0 10px 30px rgba(0,0,0,.4);
+
+    .cell .challengeDot {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 2px rgba(124, 196, 255, .15);
+      opacity: 0;
+      transform: scale(.85);
     }
-    .modalTitle{ font-weight:700; }
-    .modalText{
-      margin-top:10px;
-      white-space:pre-wrap;
-      background:var(--card);
-      border:1px solid var(--line);
-      border-radius:12px;
-      padding:10px;
-      color:var(--text);
+
+    .cell.hasChallenge .challengeDot {
+      opacity: 1;
     }
-    @media (max-width: 980px){
-      .wrap{ flex-direction:column; }
-      .panel{ width:auto; min-width:unset; }
-      .grid{ width:100%; }
+
+    .token {
+      position: absolute;
+      left: 7px;
+      bottom: 7px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 2px rgba(124, 196, 255, .25), 0 0 16px rgba(124, 196, 255, .25);
+      pointer-events: none;
+    }
+
+    .box {
+      margin-top: 10px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    details {
+      margin-top: 10px;
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #111a28;
+      color: var(--muted);
+    }
+
+    .warn {
+      color: #ffcf7d;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, .55);
+      z-index: 50;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modalCard {
+      width: min(520px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+    }
+
+    .modalTitle {
+      font-weight: 700;
+    }
+
+    .modalText {
+      margin-top: 10px;
+      white-space: pre-wrap;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      color: var(--text);
+    }
+
+    @media (max-width: 980px) {
+      .wrap {
+        flex-direction: column;
+      }
+
+      .panel {
+        width: auto;
+        min-width: unset;
+      }
+
+      .grid {
+        width: 100%;
+      }
     }
   </style>
 </head>
@@ -197,12 +394,13 @@
         <div class="small" style="margin-top:6px; color:var(--muted)">
           Format rules:
           <div class="mono" style="margin-top:6px">
-            12: Do 10 push-ups<br/>
-            7 - Tell a joke<br/>
-            Sing a song (random square)
+            7: Do 10 push-ups<br />
+            24 - Do 10 squats<br />
+            Remove an article of clothing
           </div>
           <div class="small" style="margin-top:6px">
-            If a line starts with a number, it is assigned to that square (if valid). Otherwise it is randomly assigned to an empty square.
+            If a line starts with a number, it is assigned to that square (if valid). Otherwise it is randomly assigned
+            to an empty square.
           </div>
         </div>
 
@@ -235,20 +433,21 @@
       <div class="grid" id="grid" aria-label="Game board"></div>
     </section>
   </main>
-    <div id="challengeModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cmTitle" aria-describedby="cmText">
-      <div class="modalCard">
-        <div class="modalTitle" id="cmTitle">
-          Challenge (square <span class="mono" id="cmSquare"></span>)
-        </div>
-        <div class="small" style="margin-top:6px;color:var(--muted)">
-          Complete the challenge, then confirm to continue.
-        </div>
-        <div class="modalText" id="cmText"></div>
-        <div class="row" style="justify-content:flex-end;margin-top:12px">
-          <button class="primary" id="cmDoneBtn">I completed it</button>
-        </div>
+  <div id="challengeModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cmTitle"
+    aria-describedby="cmText">
+    <div class="modalCard">
+      <div class="modalTitle" id="cmTitle">
+        Challenge (square <span class="mono" id="cmSquare"></span>)
+      </div>
+      <div class="small" style="margin-top:6px;color:var(--muted)">
+        Complete the challenge, then confirm to continue.
+      </div>
+      <div class="modalText" id="cmText"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px">
+        <button class="primary" id="cmDoneBtn">I completed it</button>
       </div>
     </div>
+  </div>
 
   <script>
     // --- State ---
@@ -407,11 +606,11 @@
       });
 
       const ladders = Object.entries(state.ladders)
-        .sort((a,b)=>Number(a[0])-Number(b[0]))
-        .map(([s,e]) => `${s}→${e}`);
+        .sort((a, b) => Number(a[0]) - Number(b[0]))
+        .map(([s, e]) => `${s}→${e}`);
       const snakes = Object.entries(state.snakes)
-        .sort((a,b)=>Number(a[0])-Number(b[0]))
-        .map(([s,e]) => `${s}→${e}`);
+        .sort((a, b) => Number(a[0]) - Number(b[0]))
+        .map(([s, e]) => `${s}→${e}`);
       $("#slList").innerHTML =
         `<div><b>Ladders</b>: <span class="mono">${ladders.join(", ") || "—"}</span></div>` +
         `<div style="margin-top:6px"><b>Snakes</b>: <span class="mono">${snakes.join(", ") || "—"}</span></div>`;
@@ -499,7 +698,7 @@
       // Standard: ~ N/12 each (with minimum 3)
       const base = Math.max(3, Math.round(state.N / 12));
       if (state.density === "fewer") return { ladders: Math.max(2, Math.round(base * 0.6)), snakes: Math.max(2, Math.round(base * 0.6)) };
-      if (state.density === "more")  return { ladders: Math.round(base * 1.4), snakes: Math.round(base * 1.4) };
+      if (state.density === "more") return { ladders: Math.round(base * 1.4), snakes: Math.round(base * 1.4) };
       return { ladders: base, snakes: base };
     }
 
@@ -615,8 +814,9 @@
     }
 
 
-    function rollDice() {
+    async function rollDice() {
       if (state.gameOver) return;
+      $("#rollBtn").disabled = true;
 
       // Reset per-turn challenge flow
       challengeQueue = [];
@@ -633,49 +833,83 @@
 
       const roll = randInt(1, 6);
       $("#lastRoll").textContent = roll;
-
-      const from = state.pos;
-      let to = from + roll;
       const log = [];
-
       log.push(`Rolled ${roll}.`);
 
-      if (!state.exact && to >= state.N) {
-        // Reach/pass rule => win immediately
-        state.pos = state.N;
-        placeToken(state.pos);
+      const from = state.pos;
+      const path = [];
+      const rawTarget = from + roll;
+
+      // 1. Determine step-by-step path
+      if (!state.exact && rawTarget >= state.N) {
+        // Pass rule
+        for (let i = from + 1; i <= state.N; i++) path.push(i);
+      } else {
+        // Exact rule or moving towards N
+        const limit = Math.min(rawTarget, state.N);
+        for (let i = from + 1; i <= limit; i++) path.push(i);
+
+        // Calculate bounce if needed
+        if (state.exact && rawTarget > state.N) {
+          const bounceLen = rawTarget - state.N;
+          let b = state.N - 1;
+          for (let k = 0; k < bounceLen; k++) path.push(b--);
+
+          const finalDest = path[path.length - 1];
+          log.push(`Exceeded ${state.N}; bounce back to ${finalDest}.`);
+        } else {
+          if (path.length > 0) log.push(`Move: ${from} → ${path[path.length - 1]}.`);
+        }
+      }
+
+      // 2. Animate movement step-by-step
+      for (const p of path) {
+        state.pos = p;
+        placeToken(p);
         syncMeta();
+        await new Promise(r => setTimeout(r, 250));
+      }
 
-        queueChallenge(state.pos);
-
+      // Check immediate win (pass rule)
+      if (!state.exact && rawTarget >= state.N) {
+        queueChallenge(state.N);
         state.gameOver = true;
-        const finalLines = [`Rolled ${roll}.`, `Reached/passed ${state.N}. You win!`];
-        beginChallengeFlow(finalLines);
+        log.push(`Reached/passed ${state.N}. You win!`);
+        beginChallengeFlow(log);
         return;
       }
 
-      if (state.exact) {
-        if (to > state.N) {
-          const overshoot = to - state.N;
-          to = state.N - overshoot;
-          log.push(`Exceeded ${state.N}; bounce back to ${to}.`);
-        } else {
-          log.push(`Move: ${from} → ${to}.`);
+      // 3. Resolve Snakes & Ladders (iterative with animation)
+      let pos = state.pos;
+      queueChallenge(pos); // Challenge on landed square before jumps
+
+      const chainSeen = new Set();
+      while (true) {
+        if (chainSeen.has(pos)) break;
+        chainSeen.add(pos);
+
+        let nextPos = null;
+        if (state.ladders[pos]) {
+          nextPos = state.ladders[pos];
+          log.push(`Ladder: ${pos} → ${nextPos}`);
+        } else if (state.snakes[pos]) {
+          nextPos = state.snakes[pos];
+          log.push(`Snake: ${pos} → ${nextPos}`);
         }
-      } else {
-        log.push(`Move: ${from} → ${to}.`);
+
+        if (nextPos !== null) {
+          await new Promise(r => setTimeout(r, 600));
+          pos = nextPos;
+          state.pos = pos;
+          placeToken(pos);
+          syncMeta();
+          queueChallenge(pos);
+          continue;
+        }
+        break;
       }
 
-      // Challenge on the landing square (before snake/ladder move)
-      queueChallenge(to);
-
-      // Apply snakes/ladders (chaining) and queue challenges on each destination square
-      const finalPos = resolveChain(to, log, queueChallenge);
-
-      state.pos = finalPos;
-      placeToken(state.pos);
-      syncMeta();
-
+      // Final check
       if (state.pos === state.N) {
         state.gameOver = true;
         log.push(`You landed on ${state.N}. You win!`);
@@ -738,8 +972,14 @@
     }
 
     // --- Wire up UI ---
-    $("#setupBtn").addEventListener("click", setupBoard);
-    $("#resetTokenBtn").addEventListener("click", resetToken);
+    $("#setupBtn").addEventListener("click", () => {
+      if (state.pos > 1 && !state.gameOver && !confirm("Game in progress. Are you sure you want to create a new board?")) return;
+      setupBoard();
+    });
+    $("#resetTokenBtn").addEventListener("click", () => {
+      if (state.pos > 1 && !state.gameOver && !confirm("Game in progress. Are you sure you want to reset the token?")) return;
+      resetToken();
+    });
     $("#rollBtn").addEventListener("click", rollDice);
     $("#applyChallengesBtn").addEventListener("click", applyChallengesFromTextarea);
     $("#cmDoneBtn").addEventListener("click", () => {
@@ -764,5 +1004,5 @@
 
   </script>
 </body>
-</html>
 
+</html>
